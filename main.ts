@@ -465,7 +465,7 @@ const h2 = (cp, ep, sp, par) => Math.max(P_CP[(cp * N_SP + sp) * 2 + par], P_EP[
 // Search nodes spent on one cube. The driver stops improving a cube once this is
 // spent, so the run's work — and its wall time — is bounded by counting, not by a
 // clock, and two runs on the same set agree byte for byte.
-const NODES_PER_CUBE = 30000000;
+const NODES_PER_CUBE = 20000000;
 
 // Phase 2's move numbers, in the order their tables are indexed, and the reverse map.
 const MOVES2_BY_K = MOVES2;
@@ -562,6 +562,14 @@ function phase1(st, depth, togo, tw, fl, sl, last, cube) {
 
 // The shortest solution of `cube` found inside `budget` search nodes, as move
 // numbers, or null when the budget ran out before any solution turned up.
+//
+// The driver enumerates phase-1 depths in increasing order and, for every phase-1
+// solution, takes the shortest phase-2 finish, keeping the best total it finds
+// until the node budget is spent. Phase 2 runs inline on every subgroup state
+// whose promised finish could still beat the incumbent: the phase-2 heuristic
+// underestimates the true finish by several moves on some states, so ranking
+// states by it and solving only the best few misses the short solutions —
+// grinding through the states in order finds them.
 function solveCube(cube, budget) {
   const st = newSearch(budget);
   const tw0 = twistOf(cube.co);
